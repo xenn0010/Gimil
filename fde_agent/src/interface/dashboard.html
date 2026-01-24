@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FDE Agent Command Center</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --term-bg: #161b22;
+            --text-color: #c9d1d9;
+            --accent: #58a6ff;
+            --success: #2ea043;
+            --error: #f85149;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            box-sizing: border-box;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #30363d;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        h1 { margin: 0; color: var(--accent); }
+        .status-badge {
+            background: #238636;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            flex: 1;
+            min-height: 0;
+        }
+        .controls {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .terminal {
+            flex: 2;
+            background-color: var(--term-bg);
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 15px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            font-size: 0.9em;
+            color: #8b949e;
+        }
+        textarea {
+            background-color: var(--term-bg);
+            border: 1px solid #30363d;
+            color: var(--text-color);
+            padding: 10px;
+            border-radius: 6px;
+            resize: none;
+            height: 150px;
+            font-family: inherit;
+        }
+        button {
+            background-color: #238636;
+            color: white;
+            border: 1px solid rgba(27,31,35,0.15);
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: 0.2s;
+        }
+        button:hover { background-color: #2ea043; }
+        button:disabled { background-color: #30363d; cursor: not-allowed; }
+        
+        .log-entry { margin-bottom: 8px; }
+        .log-user { color: var(--accent); font-weight: bold; }
+        .log-agent { color: var(--success); }
+        .log-tool { color: #8b949e; font-style: italic; }
+        .log-error { color: var(--error); }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>FDE_AGENT // COMMAND_CENTER</h1>
+    <div id="connection-status" class="status-badge" style="background:#30363d">DISCONNECTED</div>
+</header>
+
+<div class="container">
+    <div class="controls">
+        <h3>New Mission</h3>
+        <textarea id="mission-input" placeholder="Describe the mission (e.g., 'Fix the auth API in the legacy repo')..."></textarea>
+        <button id="deploy-btn" onclick="startMission()">DEPLOY ENGINEER</button>
+        
+        <div style="margin-top: auto;">
+            <h4>System Status</h4>
+            <p><strong>Sandbox:</strong> <span style="color:var(--success)">Ready</span></p>
+            <p><strong>Model:</strong> <span style="color:var(--success)">Meta CWM (MI300X)</span></p>
+            <p><strong>Memory:</strong> <span style="color:var(--success)">Supabase Vector</span></p>
+        </div>
+    </div>
+
+    <div class="terminal" id="terminal-output">
+        <div class="log-entry">Waiting for mission...</div>
+    </div>
+</div>
+
+<script>
+    const API_URL = "http://localhost:8080";
+    const API_KEY = "6JZpi53RHsBSnW2BsJ__uXFli9W73-GnwlfZ3xWIA9Y"; // Hardcoded for demo
+    let currentMissionId = null;
+    let pollInterval = null;
+
+    async function checkHealth() {
+        try {
+            const res = await fetch(`${API_URL}/health`);
+            if (res.ok) {
+                document.getElementById('connection-status').innerText = "ONLINE";
+                document.getElementById('connection-status').style.background = "#238636";
+            }
+        } catch (e) {
+            document.getElementById('connection-status').innerText = "OFFLINE";
+            document.getElementById('connection-status').style.background = "#da3633";
+        }
+    }
+
+    async function startMission() {
+        const objective = document.getElementById('mission-input').value;
+        if (!objective) return;
+
+        const btn = document.getElementById('deploy-btn');
+        btn.disabled = true;
+        btn.innerText = "DEPLOYING...";
+        
+        log("System", `Initializing mission: ${objective}...`);
+
+        try {
+            const res = await fetch(`${API_URL}/mission`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${API_KEY}`
+                },
+                body: JSON.stringify({ objective })
+            });
+            
+            const data = await res.json();
+            if (res.ok) {
+                currentMissionId = data.mission_id;
+                log("System", `Mission ID: ${currentMissionId}`);
+                pollInterval = setInterval(pollMission, 2000);
+            } else {
+                log("Error", `Failed to start: ${data.detail || 'Unknown error'}`);
+                btn.disabled = false;
+                btn.innerText = "DEPLOY ENGINEER";
+            }
+        } catch (e) {
+            log("Error", `Connection failed: ${e}`);
+            btn.disabled = false;
+            btn.innerText = "DEPLOY ENGINEER";
+        }
+    }
+
+    async function pollMission() {
+        if (!currentMissionId) return;
+
+        try {
+            const res = await fetch(`${API_URL}/mission/${currentMissionId}`, {
+                headers: { "Authorization": `Bearer ${API_KEY}` }
+            });
+            const data = await res.json();
+
+            // Clear and rebuild terminal logs
+            const terminal = document.getElementById('terminal-output');
+            terminal.innerHTML = ""; // Simple refresh
+            
+            if (data.logs) {
+                data.logs.forEach(line => {
+                    if (typeof line === 'string') {
+                        if (line.startsWith("User:")) log("User", line.replace("User:", ""));
+                        else if (line.startsWith("Agent:")) log("Agent", line.replace("Agent:", ""));
+                        else if (line.startsWith("Tool Result:")) log("Tool", line);
+                        else log("System", line);
+                    }
+                });
+            }
+
+            if (data.status === "completed" || data.status === "failed") {
+                clearInterval(pollInterval);
+                document.getElementById('deploy-btn').disabled = false;
+                document.getElementById('deploy-btn').innerText = "DEPLOY ENGINEER";
+                log("System", `Mission ${data.status.toUpperCase()}.`);
+                if (data.result && data.result.final_answer) {
+                    log("Agent", `FINAL ANSWER: ${data.result.final_answer}`);
+                }
+            }
+
+        } catch (e) {
+            console.error("Polling error", e);
+        }
+    }
+
+    function log(actor, message) {
+        const term = document.getElementById('terminal-output');
+        const div = document.createElement('div');
+        div.className = 'log-entry';
+        
+        let prefix = "";
+        if (actor === "User") { div.classList.add('log-user'); prefix = "> "; }
+        else if (actor === "Agent") { div.classList.add('log-agent'); prefix = "FDE: "; }
+        else if (actor === "Tool") { div.classList.add('log-tool'); prefix = ""; }
+        else if (actor === "Error") { div.classList.add('log-error'); prefix = "! "; }
+        
+        div.innerText = prefix + message;
+        term.appendChild(div);
+        term.scrollTop = term.scrollHeight;
+    }
+
+    // Init
+    checkHealth();
+    setInterval(checkHealth, 5000);
+</script>
+
+</body>
+</html>

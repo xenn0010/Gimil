@@ -1,0 +1,18 @@
+# Python
+fde_agent/venv/
+fde_agent/__pycache__/
+fde_agent/*.log
+fde_agent/.env
+*.pyc
+
+# Node
+web/node_modules/
+web/dist/
+web/.env
+
+# Supabase
+supabase/.temp/
+
+# OS
+.DS_Store
+.claude/
