@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gimil - AI Commerce Demo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #fafafa;
+            --surface: #ffffff;
+            --border: #e5e5e5;
+            --text: #171717;
+            --text-secondary: #737373;
+            --accent: #000000;
+            --success: #16a34a;
+            --error: #dc2626;
+            --blue: #2563eb;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .logo span {
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #d4d4d4;
+        }
+
+        .status-indicator.active {
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.4); }
+            50% { box-shadow: 0 0 0 8px rgba(22, 163, 74, 0); }
+        }
+
+        /* Main */
+        main {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 32px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            min-height: calc(100vh - 65px);
+        }
+
+        main.fde-active {
+            grid-template-columns: 0.6fr 1fr;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        .card-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .card-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            background: #f5f5f5;
+        }
+
+        .card-title {
+            flex: 1;
+        }
+
+        .card-title h2 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .card-title span {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .card-badge {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            background: #f5f5f5;
+            color: var(--text-secondary);
+        }
+
+        .card-badge.error {
+            background: #fef2f2;
+            color: var(--error);
+        }
+
+        .card-badge.success {
+            background: #f0fdf4;
+            color: var(--success);
+        }
+
+        .card-badge.working {
+            background: #eff6ff;
+            color: var(--blue);
+        }
+
+        .card-content {
+            flex: 1;
+            padding: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Console */
+        .console {
+            flex: 1;
+            background: #0a0a0a;
+            color: #e5e5e5;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 13px;
+            padding: 16px 20px;
+            overflow-y: auto;
+            min-height: 300px;
+        }
+
+        .console-line {
+            margin-bottom: 6px;
+            line-height: 1.5;
+            opacity: 0;
+            transform: translateY(5px);
+            animation: lineIn 0.2s forwards;
+        }
+
+        @keyframes lineIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .console-line .time {
+            color: #525252;
+            margin-right: 12px;
+        }
+
+        .console-line.error { color: #f87171; }
+        .console-line.success { color: #4ade80; }
+        .console-line.info { color: #60a5fa; }
+        .console-line.dim { color: #525252; }
+
+        /* G Button */
+        #gButton {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 24px rgba(37, 99, 235, 0.3);
+            transform: scale(0);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 200;
+        }
+
+        #gButton.visible {
+            transform: scale(1);
+        }
+
+        #gButton:hover {
+            transform: scale(1.08);
+            box-shadow: 0 8px 32px rgba(37, 99, 235, 0.4);
+        }
+
+        #gButton svg {
+            width: 28px;
+            height: 28px;
+            fill: white;
+        }
+
+        /* FDE Panel */
+        #fdePanel {
+            position: fixed;
+            top: 0;
+            right: -50%;
+            width: 50%;
+            height: 100%;
+            background: var(--surface);
+            border-left: 1px solid var(--border);
+            z-index: 150;
+            transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        #fdePanel.open {
+            right: 0;
+        }
+
+        .fde-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .fde-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .fde-avatar svg {
+            width: 24px;
+            height: 24px;
+            fill: white;
+        }
+
+        .fde-info h2 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .fde-info span {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .fde-close {
+            margin-left: auto;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: var(--text-secondary);
+        }
+
+        .fde-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .fde-message {
+            margin-bottom: 24px;
+            opacity: 0;
+            transform: translateY(10px);
+            animation: msgIn 0.3s forwards;
+        }
+
+        @keyframes msgIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fde-message-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .fde-message-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: white;
+            font-weight: 600;
+        }
+
+        .fde-message-name {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .fde-message-time {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .fde-message-body {
+            padding-left: 38px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--text);
+        }
+
+        /* Code Block */
+        .code-block {
+            background: #0a0a0a;
+            border-radius: 8px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+
+        .code-block-header {
+            background: #171717;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #a3a3a3;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .code-block-header .dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .code-block-header .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .code-block-header .dot:nth-child(1) { background: #ef4444; }
+        .code-block-header .dot:nth-child(2) { background: #eab308; }
+        .code-block-header .dot:nth-child(3) { background: #22c55e; }
+
+        .code-block-content {
+            padding: 16px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            line-height: 1.7;
+            color: #e5e5e5;
+            overflow-x: auto;
+        }
+
+        .code-block-content .keyword { color: #c084fc; }
+        .code-block-content .string { color: #86efac; }
+        .code-block-content .function { color: #7dd3fc; }
+        .code-block-content .decorator { color: #fcd34d; }
+        .code-block-content .comment { color: #525252; }
+
+        /* Progress */
+        .progress-container {
+            margin-top: 16px;
+        }
+
+        .progress-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: #e5e5e5;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2563eb, #7c3aed);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 3px;
+        }
+
+        /* Success State */
+        .success-banner {
+            background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+            border: 1px solid #86efac;
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            margin-top: 16px;
+        }
+
+        .success-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: var(--success);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            font-size: 32px;
+            color: white;
+        }
+
+        .success-banner h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .success-banner p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* Overlay */
+        #overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.3);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 140;
+        }
+
+        #overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            main { grid-template-columns: 1fr; }
+            #fdePanel { width: 100%; right: -100%; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo"><span>Gimil</span> Commerce</div>
+        <div class="header-status">
+            <div class="status-indicator" id="connectionStatus"></div>
+            <span id="statusText">Connecting...</span>
+        </div>
+    </header>
+
+    <main id="mainContent">
+        <!-- Shopper Card -->
+        <div class="card" id="shopperCard">
+            <div class="card-header">
+                <div class="card-icon">🛒</div>
+                <div class="card-title">
+                    <h2>AI Shopper Agent</h2>
+                    <span>shopper-001 • 200 USDC</span>
+                </div>
+                <div class="card-badge" id="shopperBadge">Waiting</div>
+            </div>
+            <div class="card-content">
+                <div class="console" id="shopperConsole"></div>
+            </div>
+        </div>
+
+        <!-- Merchant Card -->
+        <div class="card" id="merchantCard">
+            <div class="card-header">
+                <div class="card-icon">🏪</div>
+                <div class="card-title">
+                    <h2>Merchant API</h2>
+                    <span>localhost:8000</span>
+                </div>
+                <div class="card-badge" id="merchantBadge">Offline</div>
+            </div>
+            <div class="card-content">
+                <div class="console" id="merchantConsole"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- G Button -->
+    <button id="gButton">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+    </button>
+
+    <!-- Overlay -->
+    <div id="overlay"></div>
+
+    <!-- FDE Panel -->
+    <div id="fdePanel">
+        <div class="fde-header">
+            <div class="fde-avatar">
+                <svg viewBox="0 0 24 24"><path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg>
+            </div>
+            <div class="fde-info">
+                <h2>FDE Agent</h2>
+                <span>Autonomous Software Engineer</span>
+            </div>
+            <button class="fde-close" id="fdeClose">×</button>
+        </div>
+        <div class="fde-content" id="fdeContent"></div>
+    </div>
+
+    <script>
+        // WebSocket connection
+        let ws;
+        let reconnectAttempts = 0;
+
+        function connect() {
+            ws = new WebSocket(`ws://${location.host}/ws`);
+
+            ws.onopen = () => {
+                document.getElementById('connectionStatus').classList.add('active');
+                document.getElementById('statusText').textContent = 'Connected';
+                reconnectAttempts = 0;
+
+                // Start demo
+                setTimeout(() => ws.send(JSON.stringify({ action: 'start_demo' })), 500);
+            };
+
+            ws.onclose = () => {
+                document.getElementById('connectionStatus').classList.remove('active');
+                document.getElementById('statusText').textContent = 'Disconnected';
+
+                if (reconnectAttempts < 5) {
+                    reconnectAttempts++;
+                    setTimeout(connect, 2000);
+                }
+            };
+
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                handleMessage(msg);
+            };
+        }
+
+        function handleMessage(msg) {
+            switch (msg.type) {
+                case 'status':
+                    addMerchantLog(msg.data, 'info');
+                    break;
+
+                case 'phase':
+                    handlePhase(msg.data);
+                    break;
+
+                case 'api_test':
+                    handleApiTest(msg.data);
+                    break;
+
+                case 'fde_status':
+                case 'fde_thinking':
+                    addFDEMessage(msg.data);
+                    break;
+
+                case 'fde_output':
+                    addFDEOutput(msg.data);
+                    break;
+
+                case 'fde_code':
+                    addFDECode(msg.data);
+                    break;
+
+                case 'fde_complete':
+                    addFDEComplete(msg.data);
+                    break;
+
+                case 'fde_heartbeat':
+                    // Visual feedback that FDE is working
+                    break;
+
+                case 'shopper_action':
+                    addShopperLog(msg.data, 'info');
+                    break;
+
+                case 'shopper_result':
+                    addShopperLog(msg.data, 'success');
+                    break;
+
+                case 'shopper_complete':
+                    handleShopperComplete(msg.data);
+                    break;
+            }
+        }
+
+        function handlePhase(phase) {
+            switch (phase) {
+                case 'testing_legacy':
+                    setBadge('shopperBadge', 'Testing...', 'working');
+                    setBadge('merchantBadge', 'Running', 'working');
+                    break;
+
+                case 'legacy_failed':
+                    setBadge('shopperBadge', 'Failed', 'error');
+                    setBadge('merchantBadge', 'No ACP', 'error');
+                    addShopperLog('❌ Cannot interact with this API - no ACP support', 'error');
+                    addMerchantLog('⚠️ Legacy API cannot serve AI agents', 'error');
+
+                    // Show G button
+                    setTimeout(() => {
+                        document.getElementById('gButton').classList.add('visible');
+                    }, 1000);
+                    break;
+
+                case 'fde_starting':
+                    document.getElementById('overlay').classList.add('visible');
+                    document.getElementById('fdePanel').classList.add('open');
+                    break;
+
+                case 'fde_complete':
+                    // Test ACP endpoints
+                    setTimeout(() => {
+                        ws.send(JSON.stringify({ action: 'test_acp' }));
+                    }, 1000);
+                    break;
+
+                case 'testing_acp':
+                    addMerchantLog('🔄 Restarting with ACP support...', 'info');
+                    break;
+
+                case 'acp_verified':
+                    setBadge('merchantBadge', 'ACP Ready', 'success');
+                    addMerchantLog('✅ All ACP endpoints operational', 'success');
+
+                    // Close FDE panel and run shopper
+                    setTimeout(() => {
+                        closeFDE();
+                        setTimeout(() => {
+                            ws.send(JSON.stringify({ action: 'run_shopper' }));
+                        }, 500);
+                    }, 1500);
+                    break;
+
+                case 'shopper_starting':
+                    setBadge('shopperBadge', 'Shopping...', 'working');
+                    addShopperLog('🤖 Starting autonomous purchase flow...', 'info');
+                    break;
+
+                case 'demo_complete':
+                    setBadge('shopperBadge', 'Purchased!', 'success');
+                    break;
+            }
+        }
+
+        function handleApiTest(data) {
+            const { endpoint, status, success } = data;
+            const type = success ? 'success' : 'error';
+            const icon = success ? '✅' : '❌';
+
+            addShopperLog(`GET ${endpoint}`, 'dim');
+            addShopperLog(`${icon} HTTP ${status}`, type);
+
+            addMerchantLog(`← ${endpoint}`, 'dim');
+            addMerchantLog(`→ ${status}`, type);
+        }
+
+        function handleShopperComplete(order) {
+            addShopperLog('', '');
+            addShopperLog('═══════════════════════════════', 'success');
+            addShopperLog('🎉 PURCHASE COMPLETE', 'success');
+            addShopperLog('═══════════════════════════════', 'success');
+            addShopperLog(`Order: ${order.id}`, 'success');
+            addShopperLog(`Product: ${order.product_name}`, '');
+            addShopperLog(`Total: $${order.total} ${order.currency}`, '');
+            addShopperLog(`Status: ${order.status}`, 'success');
+            addShopperLog('', '');
+            addShopperLog('Zero humans involved.', 'info');
+
+            addMerchantLog('📦 Order fulfilled: ' + order.id, 'success');
+        }
+
+        // Console helpers
+        function addShopperLog(text, type = '') {
+            addConsoleLog('shopperConsole', text, type);
+        }
+
+        function addMerchantLog(text, type = '') {
+            addConsoleLog('merchantConsole', text, type);
+        }
+
+        function addConsoleLog(consoleId, text, type) {
+            const console = document.getElementById(consoleId);
+            const line = document.createElement('div');
+            line.className = `console-line ${type}`;
+
+            const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+            line.innerHTML = `<span class="time">${time}</span>${text}`;
+
+            console.appendChild(line);
+            console.scrollTop = console.scrollHeight;
+        }
+
+        function setBadge(id, text, type) {
+            const badge = document.getElementById(id);
+            badge.textContent = text;
+            badge.className = `card-badge ${type}`;
+        }
+
+        // FDE Panel
+        function addFDEMessage(text) {
+            const content = document.getElementById('fdeContent');
+            const msg = document.createElement('div');
+            msg.className = 'fde-message';
+            msg.innerHTML = `
+                <div class="fde-message-header">
+                    <div class="fde-message-avatar">G</div>
+                    <span class="fde-message-name">FDE Agent</span>
+                    <span class="fde-message-time">${new Date().toLocaleTimeString()}</span>
+                </div>
+                <div class="fde-message-body">${text}</div>
+            `;
+            content.appendChild(msg);
+            content.scrollTop = content.scrollHeight;
+        }
+
+        function addFDEOutput(text) {
+            // Append to last message or create output block
+            let output = document.getElementById('fdeOutput');
+            if (!output) {
+                const content = document.getElementById('fdeContent');
+                const block = document.createElement('div');
+                block.className = 'fde-message';
+                block.innerHTML = `
+                    <div class="fde-message-body">
+                        <div class="code-block">
+                            <div class="code-block-header">
+                                <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+                                <span>FDE Agent Output</span>
+                            </div>
+                            <div class="code-block-content" id="fdeOutput"></div>
+                        </div>
+                    </div>
+                `;
+                content.appendChild(block);
+                output = document.getElementById('fdeOutput');
+            }
+
+            output.innerHTML += text + '\n';
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function addFDECode(text) {
+            addFDEMessage(`<strong>${text}</strong>
+                <div class="code-block">
+                    <div class="code-block-header">
+                        <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+                        <span>main.py</span>
+                    </div>
+                    <div class="code-block-content">
+<span class="decorator">@app.get</span>(<span class="string">"/acp/manifest.json"</span>)
+<span class="keyword">def</span> <span class="function">get_acp_manifest</span>():
+    <span class="keyword">return</span> {
+        <span class="string">"name"</span>: <span class="string">"AI Commerce Demo"</span>,
+        <span class="string">"acp_version"</span>: <span class="string">"1.0"</span>,
+        ...
+    }
+
+<span class="decorator">@app.get</span>(<span class="string">"/acp/products"</span>)
+<span class="keyword">def</span> <span class="function">get_acp_products</span>():
+    <span class="comment"># JSON-LD product catalog</span>
+    ...
+
+<span class="decorator">@app.post</span>(<span class="string">"/acp/checkout"</span>)
+<span class="keyword">def</span> <span class="function">acp_checkout</span>():
+    <span class="comment"># Payment proof verification</span>
+    ...
+                    </div>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-label">
+                        <span>Implementing ACP Protocol</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                </div>
+            `);
+
+            // Animate progress
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 5;
+                const fill = document.getElementById('progressFill');
+                const percent = document.getElementById('progressPercent');
+                if (fill && percent) {
+                    fill.style.width = progress + '%';
+                    percent.textContent = progress + '%';
+                }
+                if (progress >= 100) clearInterval(interval);
+            }, 100);
+        }
+
+        function addFDEComplete(text) {
+            const content = document.getElementById('fdeContent');
+            const msg = document.createElement('div');
+            msg.className = 'fde-message';
+            msg.innerHTML = `
+                <div class="fde-message-body">
+                    <div class="success-banner">
+                        <div class="success-icon">✓</div>
+                        <h3>API Modernized Successfully</h3>
+                        <p>Added ACP protocol support. The merchant can now serve AI agents.</p>
+                    </div>
+                </div>
+            `;
+            content.appendChild(msg);
+            content.scrollTop = content.scrollHeight;
+        }
+
+        function closeFDE() {
+            document.getElementById('fdePanel').classList.remove('open');
+            document.getElementById('overlay').classList.remove('visible');
+            document.getElementById('gButton').classList.remove('visible');
+        }
+
+        // Event listeners
+        document.getElementById('gButton').addEventListener('click', () => {
+            ws.send(JSON.stringify({ action: 'start_fde' }));
+        });
+
+        document.getElementById('fdeClose').addEventListener('click', closeFDE);
+        document.getElementById('overlay').addEventListener('click', closeFDE);
+
+        // Start
+        connect();
+    </script>
+</body>
+</html>

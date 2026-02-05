@@ -1,0 +1,2 @@
+/* Consolidating styles into claude.css to avoid conflicts with the new Modern Bento architecture */
+@import './claude.css';

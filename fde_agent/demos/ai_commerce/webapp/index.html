@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agents All The Way Down</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-dark: #0a0a0f;
+            --bg-card: #12121a;
+            --bg-elevated: #1a1a25;
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.4);
+            --success: #22c55e;
+            --error: #ef4444;
+            --warning: #f59e0b;
+            --text: #e2e8f0;
+            --text-dim: #64748b;
+            --border: #2a2a3a;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Main Container */
+        .container {
+            display: flex;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* Agent Panels */
+        .agents-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding: 30px;
+            transition: all 0.5s ease;
+        }
+
+        .agents-panel.shrunk {
+            flex: 0.4;
+        }
+
+        .agent-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .agent-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), transparent);
+        }
+
+        .agent-card.error::before {
+            background: linear-gradient(90deg, var(--error), transparent);
+        }
+
+        .agent-card.success::before {
+            background: linear-gradient(90deg, var(--success), transparent);
+        }
+
+        .agent-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .agent-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            background: var(--bg-elevated);
+        }
+
+        .agent-info h3 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .agent-info span {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .agent-status {
+            margin-left: auto;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .agent-status.error {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--error);
+        }
+
+        .agent-status.success {
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--success);
+        }
+
+        .agent-status.working {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--accent);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .status-dot.pulse {
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        /* Terminal Output */
+        .terminal {
+            flex: 1;
+            background: var(--bg-dark);
+            border-radius: 12px;
+            padding: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+        }
+
+        .terminal-line {
+            margin-bottom: 8px;
+            opacity: 0;
+            animation: fadeIn 0.3s forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .terminal-line .prefix {
+            color: var(--text-dim);
+        }
+
+        .terminal-line.error { color: var(--error); }
+        .terminal-line.success { color: var(--success); }
+        .terminal-line.info { color: var(--accent); }
+
+        /* G Button */
+        .g-button {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 700;
+            color: white;
+            box-shadow: 0 4px 20px var(--accent-glow);
+            transform: scale(0);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+
+        .g-button.visible {
+            transform: scale(1);
+        }
+
+        .g-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 30px var(--accent-glow);
+        }
+
+        .g-button.expanded {
+            width: 100%;
+            height: 100%;
+            border-radius: 0;
+            bottom: 0;
+            right: 0;
+        }
+
+        /* FDE Panel */
+        .fde-panel {
+            position: fixed;
+            top: 0;
+            right: -60%;
+            width: 60%;
+            height: 100%;
+            background: var(--bg-card);
+            border-left: 1px solid var(--border);
+            transition: right 0.5s ease;
+            display: flex;
+            flex-direction: column;
+            z-index: 50;
+        }
+
+        .fde-panel.open {
+            right: 0;
+        }
+
+        .fde-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .fde-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .fde-title h2 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .fde-title span {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .fde-close {
+            margin-left: auto;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            color: var(--text);
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        /* Chat Area */
+        .fde-chat {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .chat-message {
+            margin-bottom: 20px;
+            opacity: 0;
+            transform: translateY(10px);
+            animation: slideUp 0.3s forwards;
+        }
+
+        @keyframes slideUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-message.fde {
+            display: flex;
+            gap: 12px;
+        }
+
+        .chat-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .chat-bubble {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 14px 18px;
+            max-width: 80%;
+        }
+
+        .chat-bubble p {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* Code Editor */
+        .code-editor {
+            background: var(--bg-dark);
+            border-radius: 12px;
+            margin-top: 16px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .code-header {
+            background: var(--bg-elevated);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .code-header .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .code-header .dot.red { background: #ff5f56; }
+        .code-header .dot.yellow { background: #ffbd2e; }
+        .code-header .dot.green { background: #27ca3f; }
+
+        .code-content {
+            padding: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .code-line {
+            display: flex;
+        }
+
+        .line-num {
+            color: var(--text-dim);
+            width: 40px;
+            text-align: right;
+            padding-right: 16px;
+            user-select: none;
+        }
+
+        .code-text {
+            flex: 1;
+        }
+
+        .code-text .keyword { color: #c678dd; }
+        .code-text .string { color: #98c379; }
+        .code-text .function { color: #61afef; }
+        .code-text .decorator { color: #e5c07b; }
+        .code-text .comment { color: #5c6370; }
+
+        .typing-cursor {
+            display: inline-block;
+            width: 8px;
+            height: 16px;
+            background: var(--accent);
+            animation: blink 0.8s infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            height: 4px;
+            background: var(--bg-dark);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), #8b5cf6);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Overlay */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 40;
+        }
+
+        .overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Success Animation */
+        .success-check {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--success);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            margin: 20px auto;
+            transform: scale(0);
+            animation: popIn 0.4s forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            70% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Agent Panels -->
+        <div class="agents-panel" id="agentsPanel">
+            <!-- Shopper Agent -->
+            <div class="agent-card" id="shopperCard">
+                <div class="agent-header">
+                    <div class="agent-icon">🛒</div>
+                    <div class="agent-info">
+                        <h3>AI Shopper Agent</h3>
+                        <span>shopper-001 • 200 USDC Budget</span>
+                    </div>
+                    <div class="agent-status" id="shopperStatus">
+                        <div class="status-dot"></div>
+                        <span>Idle</span>
+                    </div>
+                </div>
+                <div class="terminal" id="shopperTerminal"></div>
+            </div>
+
+            <!-- Merchant Agent -->
+            <div class="agent-card" id="merchantCard">
+                <div class="agent-header">
+                    <div class="agent-icon">🏪</div>
+                    <div class="agent-info">
+                        <h3>Merchant API</h3>
+                        <span>localhost:8000 • Legacy E-Commerce</span>
+                    </div>
+                    <div class="agent-status" id="merchantStatus">
+                        <div class="status-dot"></div>
+                        <span>Idle</span>
+                    </div>
+                </div>
+                <div class="terminal" id="merchantTerminal"></div>
+            </div>
+        </div>
+
+        <!-- G Button -->
+        <button class="g-button" id="gButton">G</button>
+
+        <!-- Overlay -->
+        <div class="overlay" id="overlay"></div>
+
+        <!-- FDE Panel -->
+        <div class="fde-panel" id="fdePanel">
+            <div class="fde-header">
+                <div class="fde-avatar">🔧</div>
+                <div class="fde-title">
+                    <h2>FDE Agent</h2>
+                    <span>Autonomous Software Engineer</span>
+                </div>
+                <button class="fde-close" id="fdeClose">×</button>
+            </div>
+            <div class="fde-chat" id="fdeChat"></div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let state = {
+            phase: 'idle',
+            shopperFailed: false,
+            merchantFailed: false,
+            fdeWorking: false,
+            fixed: false
+        };
+
+        // Elements
+        const shopperTerminal = document.getElementById('shopperTerminal');
+        const merchantTerminal = document.getElementById('merchantTerminal');
+        const shopperStatus = document.getElementById('shopperStatus');
+        const merchantStatus = document.getElementById('merchantStatus');
+        const shopperCard = document.getElementById('shopperCard');
+        const merchantCard = document.getElementById('merchantCard');
+        const gButton = document.getElementById('gButton');
+        const fdePanel = document.getElementById('fdePanel');
+        const fdeChat = document.getElementById('fdeChat');
+        const overlay = document.getElementById('overlay');
+        const agentsPanel = document.getElementById('agentsPanel');
+
+        // Terminal output
+        function addTerminalLine(terminal, text, type = '') {
+            const line = document.createElement('div');
+            line.className = `terminal-line ${type}`;
+            line.innerHTML = text;
+            terminal.appendChild(line);
+            terminal.scrollTop = terminal.scrollHeight;
+            return new Promise(r => setTimeout(r, 100));
+        }
+
+        // Update status
+        function setStatus(element, card, status, label) {
+            element.className = `agent-status ${status}`;
+            element.innerHTML = `<div class="status-dot ${status === 'working' ? 'pulse' : ''}"></div><span>${label}</span>`;
+            card.className = `agent-card ${status === 'error' ? 'error' : status === 'success' ? 'success' : ''}`;
+        }
+
+        // Add FDE message
+        function addFDEMessage(text, includeCode = false, code = '') {
+            const msg = document.createElement('div');
+            msg.className = 'chat-message fde';
+            msg.innerHTML = `
+                <div class="chat-avatar">G</div>
+                <div class="chat-bubble">
+                    <p>${text}</p>
+                    ${includeCode ? `
+                    <div class="code-editor">
+                        <div class="code-header">
+                            <span class="dot red"></span>
+                            <span class="dot yellow"></span>
+                            <span class="dot green"></span>
+                            <span style="margin-left: 8px;">main.py</span>
+                        </div>
+                        <div class="code-content" id="codeContent">${code}</div>
+                    </div>
+                    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                    ` : ''}
+                </div>
+            `;
+            fdeChat.appendChild(msg);
+            fdeChat.scrollTop = fdeChat.scrollHeight;
+        }
+
+        // Sleep
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+        // Shopper Agent Failing
+        async function runShopperFailing() {
+            setStatus(shopperStatus, shopperCard, 'working', 'Connecting...');
+
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> Initializing AI Shopper Agent...');
+            await sleep(500);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> Budget: 200 USDC');
+            await sleep(300);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> Discovering ACP API at localhost:8000...', 'info');
+            await sleep(800);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> GET /acp/manifest.json', 'info');
+            await sleep(600);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> ❌ HTTP 404 - Not Found', 'error');
+            await sleep(300);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> ❌ No ACP endpoints available', 'error');
+            await sleep(300);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> ❌ Cannot discover API capabilities', 'error');
+            await sleep(300);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> <b>FAILED: Merchant API is not AI-compatible</b>', 'error');
+
+            setStatus(shopperStatus, shopperCard, 'error', 'Failed');
+            state.shopperFailed = true;
+        }
+
+        // Merchant Agent Failing
+        async function runMerchantFailing() {
+            setStatus(merchantStatus, merchantCard, 'working', 'Processing...');
+
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> Legacy E-Commerce API v1.0');
+            await sleep(400);
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> Listening on port 8000');
+            await sleep(300);
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> Incoming request from AI agent...', 'info');
+            await sleep(500);
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> GET /acp/manifest.json → 404', 'error');
+            await sleep(300);
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> GET /acp/products → 404', 'error');
+            await sleep(300);
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> ⚠️ No ACP protocol support', 'error');
+            await sleep(300);
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> ⚠️ Cannot serve AI agents', 'error');
+            await sleep(300);
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> <b>STATUS: Legacy API - No AI Commerce</b>', 'error');
+
+            setStatus(merchantStatus, merchantCard, 'error', 'No ACP');
+            state.merchantFailed = true;
+
+            // Show G button after both fail
+            await sleep(1000);
+            gButton.classList.add('visible');
+        }
+
+        // FDE Fixing
+        async function runFDEFix() {
+            overlay.classList.add('visible');
+            fdePanel.classList.add('open');
+            agentsPanel.classList.add('shrunk');
+
+            await sleep(500);
+
+            addFDEMessage("I detected that the Merchant API is missing AI Commerce Protocol (ACP) support. Let me analyze the problem...");
+            await sleep(1500);
+
+            addFDEMessage("Found the issue: The legacy API only has human-facing endpoints. AI agents need structured discovery, JSON-LD data, and payment proof support. I'll add the missing ACP endpoints.");
+            await sleep(2000);
+
+            const codeSnippet = `
+<div class="code-line"><span class="line-num">1</span><span class="code-text"><span class="comment"># Adding ACP endpoints to main.py</span></span></div>
+<div class="code-line"><span class="line-num">2</span><span class="code-text"></span></div>
+<div class="code-line"><span class="line-num">3</span><span class="code-text"><span class="decorator">@app.get</span>(<span class="string">"/acp/manifest.json"</span>)</span></div>
+<div class="code-line"><span class="line-num">4</span><span class="code-text"><span class="keyword">def</span> <span class="function">get_acp_manifest</span>():</span></div>
+<div class="code-line"><span class="line-num">5</span><span class="code-text">    <span class="keyword">return</span> {</span></div>
+<div class="code-line"><span class="line-num">6</span><span class="code-text">        <span class="string">"name"</span>: <span class="string">"AI Commerce Demo"</span>,</span></div>
+<div class="code-line"><span class="line-num">7</span><span class="code-text">        <span class="string">"acp_version"</span>: <span class="string">"1.0"</span>,</span></div>
+<div class="code-line"><span class="line-num">8</span><span class="code-text">        <span class="string">"endpoints"</span>: [...]</span></div>
+<div class="code-line"><span class="line-num">9</span><span class="code-text">    }</span></div>
+            `;
+
+            addFDEMessage("Implementing ACP protocol...", true, codeSnippet);
+            await sleep(1000);
+
+            // Animate progress
+            const progress = document.getElementById('progressFill');
+            for (let i = 0; i <= 100; i += 5) {
+                progress.style.width = i + '%';
+                await sleep(100);
+            }
+
+            await sleep(500);
+            addFDEMessage("✅ Added /acp/manifest.json - API discovery<br>✅ Added /acp/products - JSON-LD catalog<br>✅ Added /acp/checkout - Payment proof support<br>✅ Added agent authentication");
+            await sleep(1500);
+
+            addFDEMessage('<div class="success-check">✓</div><b>Merchant API is now ACP-compatible!</b> The AI Shopper can now discover and purchase.');
+
+            state.fixed = true;
+            await sleep(2000);
+
+            // Close panel and retry
+            closeFDE();
+            await sleep(800);
+
+            // Clear terminals and retry
+            shopperTerminal.innerHTML = '';
+            merchantTerminal.innerHTML = '';
+
+            await runSuccessFlow();
+        }
+
+        // Success flow after fix
+        async function runSuccessFlow() {
+            // Merchant success
+            setStatus(merchantStatus, merchantCard, 'working', 'Restarting...');
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> 🔄 Server reloading with ACP support...');
+            await sleep(800);
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> ✅ ACP endpoints registered', 'success');
+            await sleep(300);
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> ✅ Agent authentication enabled', 'success');
+            await sleep(300);
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> ✅ JSON-LD product catalog ready', 'success');
+            setStatus(merchantStatus, merchantCard, 'success', 'ACP Ready');
+
+            await sleep(500);
+
+            // Shopper success
+            setStatus(shopperStatus, shopperCard, 'working', 'Retrying...');
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> 🔄 Retrying ACP discovery...');
+            await sleep(600);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> GET /acp/manifest.json', 'info');
+            await sleep(400);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> ✅ HTTP 200 - ACP Manifest received!', 'success');
+            await sleep(400);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> ✅ Found 3 products in catalog', 'success');
+            await sleep(400);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> 📦 Selected: AI Training Credits ($50 USDC)');
+            await sleep(500);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> 💳 Sending USDC payment...', 'info');
+            await sleep(800);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> ✅ Payment confirmed: 0x7a3f...9c21', 'success');
+            await sleep(400);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> ✅ POST /acp/checkout → Order confirmed!', 'success');
+            await sleep(300);
+            await addTerminalLine(shopperTerminal, '<span class="prefix">[shopper-001]</span> <b style="color: #22c55e;">🎉 PURCHASE COMPLETE - Zero humans involved!</b>', 'success');
+
+            setStatus(shopperStatus, shopperCard, 'success', 'Purchased!');
+
+            // Log to merchant
+            await sleep(300);
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> 📨 Order received from shopper-001', 'success');
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> ✅ Payment verified on-chain', 'success');
+            await addTerminalLine(merchantTerminal, '<span class="prefix">[merchant]</span> ✅ Fulfillment initiated', 'success');
+        }
+
+        function closeFDE() {
+            fdePanel.classList.remove('open');
+            overlay.classList.remove('visible');
+            agentsPanel.classList.remove('shrunk');
+            gButton.classList.remove('visible');
+        }
+
+        // Event Listeners
+        gButton.addEventListener('click', () => {
+            if (!state.fdeWorking) {
+                state.fdeWorking = true;
+                runFDEFix();
+            }
+        });
+
+        document.getElementById('fdeClose').addEventListener('click', closeFDE);
+        overlay.addEventListener('click', closeFDE);
+
+        // Start demo
+        async function startDemo() {
+            await sleep(500);
+            await runShopperFailing();
+            await sleep(300);
+            await runMerchantFailing();
+        }
+
+        startDemo();
+    </script>
+</body>
+</html>

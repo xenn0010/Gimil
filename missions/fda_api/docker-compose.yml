@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  fda-api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Optional: Run data ingestion as init container
+  data-ingestion:
+    build: .
+    command: python -m pipeline.ingest
+    volumes:
+      - ./data:/app/data
+    profiles:
+      - init
+
+# Network for potential future services
+networks:
+  default:
+    name: fda-network

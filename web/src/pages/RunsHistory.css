@@ -1,0 +1,251 @@
+/* Runs History Page Styles */
+
+.runs-history-page {
+    padding: 2rem;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.page-header h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: var(--color-text, #fff);
+}
+
+.refresh-btn {
+    padding: 0.5rem 1rem;
+    background: var(--color-surface-elevated, #252525);
+    border: 1px solid var(--color-border, #333);
+    border-radius: 8px;
+    color: var(--color-text-secondary, #aaa);
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.refresh-btn:hover {
+    background: var(--color-surface-hover, #2a2a2a);
+    color: var(--color-text, #fff);
+}
+
+/* Sections */
+section {
+    margin-bottom: 2.5rem;
+}
+
+section h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--color-text, #fff);
+    margin-bottom: 1rem;
+}
+
+/* Upcoming Runs Grid */
+.upcoming-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+}
+
+.upcoming-card {
+    background: var(--color-surface-elevated, #252525);
+    border: 1px solid var(--color-border, #333);
+    border-radius: 10px;
+    padding: 1.25rem;
+    transition: border-color 0.15s;
+}
+
+.upcoming-card:hover {
+    border-color: var(--color-accent, #6366f1);
+}
+
+.upcoming-workflow {
+    font-weight: 600;
+    color: var(--color-text, #fff);
+    margin-bottom: 0.75rem;
+}
+
+.upcoming-time {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+}
+
+.time-label {
+    font-size: 0.75rem;
+    color: var(--color-text-secondary, #888);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.time-value {
+    font-size: 0.9375rem;
+    color: var(--color-text, #fff);
+    font-family: 'Fira Code', monospace;
+}
+
+.upcoming-cron code {
+    font-size: 0.8125rem;
+    padding: 0.25rem 0.5rem;
+    background: var(--color-surface, #1e1e1e);
+    border-radius: 4px;
+    color: var(--color-accent, #6366f1);
+}
+
+/* Runs Table */
+.runs-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--color-surface-elevated, #252525);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.runs-table th,
+.runs-table td {
+    padding: 0.875rem 1rem;
+    text-align: left;
+}
+
+.runs-table th {
+    background: var(--color-surface, #1e1e1e);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-text-secondary, #888);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--color-border, #333);
+}
+
+.runs-table td {
+    font-size: 0.875rem;
+    color: var(--color-text, #fff);
+    border-bottom: 1px solid var(--color-border, #333);
+}
+
+.runs-table tr:last-child td {
+    border-bottom: none;
+}
+
+.runs-table tr:hover {
+    background: var(--color-surface-hover, #2a2a2a);
+}
+
+/* Run Row States */
+.run-row.running {
+    background: rgba(59, 130, 246, 0.1);
+}
+
+.run-row.failed {
+    background: rgba(239, 68, 68, 0.05);
+}
+
+/* Table Cells */
+.run-id code {
+    font-size: 0.8125rem;
+    padding: 0.25rem 0.5rem;
+    background: var(--color-surface, #1e1e1e);
+    border-radius: 4px;
+    color: var(--color-text-secondary, #aaa);
+}
+
+.workflow-id {
+    font-weight: 500;
+}
+
+.timestamp {
+    font-family: 'Fira Code', monospace;
+    font-size: 0.8125rem;
+    color: var(--color-text-secondary, #aaa);
+}
+
+.duration {
+    font-family: 'Fira Code', monospace;
+    color: var(--color-text, #fff);
+}
+
+.error-cell {
+    max-width: 200px;
+}
+
+.error-text {
+    font-size: 0.8125rem;
+    color: #ef4444;
+    cursor: help;
+}
+
+/* Status Badges */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    border-radius: 9999px;
+    text-transform: capitalize;
+}
+
+.status-pending {
+    background: rgba(234, 179, 8, 0.2);
+    color: #eab308;
+}
+
+.status-running {
+    background: rgba(59, 130, 246, 0.2);
+    color: #3b82f6;
+}
+
+.status-completed {
+    background: rgba(34, 197, 94, 0.2);
+    color: #22c55e;
+}
+
+.status-failed {
+    background: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+}
+
+/* Empty & Loading States */
+.loading {
+    padding: 2rem;
+    text-align: center;
+    color: var(--color-text-secondary, #888);
+}
+
+.empty-state {
+    padding: 3rem;
+    text-align: center;
+    background: var(--color-surface-elevated, #252525);
+    border: 1px dashed var(--color-border, #333);
+    border-radius: 10px;
+    color: var(--color-text-secondary, #888);
+}
+
+.empty-state p {
+    margin: 0;
+}
+
+.empty-state .hint {
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+    color: var(--color-text-muted, #666);
+}
+
+.error-banner {
+    padding: 1rem;
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 8px;
+    color: #ef4444;
+    margin-bottom: 1rem;
+}

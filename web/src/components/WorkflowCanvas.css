@@ -1,0 +1,185 @@
+.workflow-canvas-root {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background-color: var(--s-bg-dash);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.canvas-header {
+    padding: 2.5rem 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--s-bg-dash);
+    border-bottom: 1px solid var(--s-border);
+    z-index: 10;
+}
+
+.canvas-status {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: var(--s-text-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.25em;
+}
+
+.status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: white;
+}
+
+.canvas-controls {
+    display: flex;
+    gap: 12px;
+}
+
+.canvas-btn {
+    background: var(--s-bg-pill);
+    border: 1px solid var(--s-border) !important;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 9999px;
+    font-size: 10px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.canvas-btn:hover {
+    background: white;
+    color: black;
+    border-color: white !important;
+}
+
+.canvas-btn.highlight {
+    background: white;
+    color: black;
+    border-color: white !important;
+}
+
+.canvas-viewport {
+    flex: 1;
+    position: relative;
+    cursor: grab;
+    background-image:
+        radial-gradient(circle at 1px 1px, var(--s-border) 1px, transparent 0);
+    background-size: 50px 50px;
+}
+
+.canvas-node {
+    width: 250px;
+    background: var(--s-bg-panel);
+    border: 1.5px solid var(--s-border);
+    border-radius: 20px;
+    padding: 32px;
+    box-shadow: 0 40px 100px rgba(0, 0, 0, 0.8);
+    transition: all 0.3s cubic-bezier(0.2, 0, 0, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.canvas-node.active {
+    border-color: white;
+    transform: scale(1.04);
+}
+
+.node-header {
+    margin-bottom: 24px;
+}
+
+.node-title {
+    color: white;
+    font-family: var(--font-ui);
+    font-size: 1.25rem;
+    font-weight: 900;
+    margin-bottom: 2px;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+}
+
+.node-tag {
+    color: var(--s-text-muted);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+}
+
+.node-telemetry {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.telemetry-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--s-border);
+    padding-bottom: 8px;
+}
+
+.tel-label {
+    font-size: 8px;
+    font-weight: 900;
+    color: var(--s-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+.tel-value {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 800;
+    color: white;
+}
+
+.node-pulse {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: white;
+}
+
+.node-pulse.critical {
+    background: var(--s-accent-orange);
+    box-shadow: 0 0 10px var(--s-accent-orange);
+}
+
+/* Connection Lines Style */
+.connection-line {
+    stroke: white;
+    stroke-width: 2.5;
+    opacity: 0.15;
+    stroke-dasharray: 4;
+}
+
+.connection-line.active {
+    opacity: 1;
+    stroke-dashoffset: 20;
+    animation: dash 1s linear infinite;
+}
+
+@keyframes dash {
+    to {
+        stroke-dashoffset: 0;
+    }
+}

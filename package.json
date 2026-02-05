@@ -1,0 +1,14 @@
+{
+  "name": "gimil",
+  "version": "1.0.0",
+  "description": "Gimil - Forward Deployed Engineer Agent",
+  "type": "module",
+  "scripts": {
+    "dev": "convex dev",
+    "deploy": "convex deploy"
+  },
+  "dependencies": {
+    "convex": "^1.31.7",
+    "openai": "^6.18.0"
+  }
+}

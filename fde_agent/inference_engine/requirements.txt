@@ -1,0 +1,19 @@
+# CWM Inference Engine Requirements
+
+# Core
+torch>=2.4.0
+transformers>=4.53.0
+safetensors>=0.4.0
+
+# API Server
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.0.0
+
+# Optimization (optional, for maximum performance)
+# flash-attn  # Requires compatible GPU and CUDA/ROCm
+# triton>=3.0.0  # For custom kernels
+
+# Utilities
+httpx>=0.27.0
+numpy>=1.26.0

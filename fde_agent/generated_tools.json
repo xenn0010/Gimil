@@ -1,0 +1,6 @@
+{
+  "add_numbers": {
+    "description": "Adds two numbers",
+    "code": "def add(a, b): return a + b"
+  }
+}
