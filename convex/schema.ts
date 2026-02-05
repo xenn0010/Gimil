@@ -118,10 +118,10 @@ export default defineSchema({
     .index("by_integration", ["integrationId", "createdAt"]),
 
   integrationRuns: defineTable({
-    integrationId: v.id("integrations"),
-    startupId: v.id("startups"),
+    integrationId: v.optional(v.id("integrations")),
+    startupId: v.optional(v.id("startups")),
     enterpriseId: v.optional(v.id("enterprises")),
-    status: v.string(), // "queued", "running", "completed", "failed"
+    status: v.string(), // "queued", "running", "completed", "failed", "error_reported", "feature_requested"
     objective: v.string(),
     payload: v.optional(v.any()),
     createdAt: v.number(),
@@ -129,6 +129,5 @@ export default defineSchema({
     result: v.optional(v.any()),
     error: v.optional(v.string()),
   })
-    .index("by_integration", ["integrationId", "createdAt"])
-    .index("by_startup", ["startupId", "createdAt"]),
+    .index("by_status", ["status", "createdAt"]),
 });

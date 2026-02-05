@@ -17,7 +17,6 @@ import type * as http from "../http.js";
 import type * as integrationHttp from "../integrationHttp.js";
 import type * as integrationRuns from "../integrationRuns.js";
 import type * as integrations from "../integrations.js";
-import type * as ping from "../ping.js";
 import type * as tasks from "../tasks.js";
 
 import type {
@@ -36,7 +35,6 @@ declare const fullApi: ApiFromModules<{
   integrationHttp: typeof integrationHttp;
   integrationRuns: typeof integrationRuns;
   integrations: typeof integrations;
-  ping: typeof ping;
   tasks: typeof tasks;
 }>;
 

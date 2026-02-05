@@ -58,3 +58,77 @@ export const listRunsByIntegration = query({
       .collect();
   },
 });
+
+// SDK: Create error report
+export const createErrorReport = mutation({
+  args: {
+    error: v.object({
+      type: v.string(),
+      message: v.string(),
+      stack_trace: v.optional(v.string()),
+    }),
+    context: v.optional(v.any()),
+    sdk: v.optional(v.string()),
+    timestamp: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db.insert("integrationRuns", {
+      status: "error_reported",
+      objective: `Fix error: ${args.error.type} - ${args.error.message}`,
+      payload: {
+        type: "error_report",
+        error: args.error,
+        context: args.context,
+        sdk: args.sdk,
+      },
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    } as any);
+  },
+});
+
+// SDK: Create feature request
+export const createFeatureRequest = mutation({
+  args: {
+    feature: v.object({
+      title: v.string(),
+      description: v.string(),
+      priority: v.optional(v.string()),
+    }),
+    context: v.optional(v.any()),
+    sdk: v.optional(v.string()),
+    timestamp: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    return await ctx.db.insert("integrationRuns", {
+      status: "feature_requested",
+      objective: `Feature: ${args.feature.title}`,
+      payload: {
+        type: "feature_request",
+        feature: args.feature,
+        context: args.context,
+        sdk: args.sdk,
+      },
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    } as any);
+  },
+});
+
+// List pending work (errors + features + runs)
+export const listPendingWork = query({
+  args: {},
+  handler: async (ctx) => {
+    return await ctx.db
+      .query("integrationRuns")
+      .filter((q) =>
+        q.or(
+          q.eq(q.field("status"), "queued"),
+          q.eq(q.field("status"), "error_reported"),
+          q.eq(q.field("status"), "feature_requested")
+        )
+      )
+      .order("desc")
+      .take(50);
+  },
+});

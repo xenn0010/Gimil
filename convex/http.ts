@@ -90,9 +90,80 @@ http.route({
 
 // Integration run endpoint (API key auth)
 http.route({
+  path: "/integration/run",
+  method: "POST",
+  handler: handleIntegrationRun,
+});
+
+// Legacy path
+http.route({
   path: "/integrations/run",
   method: "POST",
   handler: handleIntegrationRun,
+});
+
+/**
+ * SDK: Report error endpoint
+ */
+http.route({
+  path: "/integration/report",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response("Missing API key", { status: 401 });
+    }
+
+    const body = await request.json();
+
+    // Store the error report for Gimil to process
+    const reportId = await ctx.runMutation("integrationRuns:createErrorReport" as any, {
+      error: body.error,
+      context: body.context,
+      sdk: body.sdk,
+      timestamp: body.timestamp,
+    });
+
+    return new Response(
+      JSON.stringify({ reportId, status: "received" }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }
+    );
+  }),
+});
+
+/**
+ * SDK: Request feature endpoint
+ */
+http.route({
+  path: "/integration/feature",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response("Missing API key", { status: 401 });
+    }
+
+    const body = await request.json();
+
+    // Store the feature request
+    const requestId = await ctx.runMutation("integrationRuns:createFeatureRequest" as any, {
+      feature: body.feature,
+      context: body.context,
+      sdk: body.sdk,
+      timestamp: body.timestamp,
+    });
+
+    return new Response(
+      JSON.stringify({ requestId, status: "received" }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }
+    );
+  }),
 });
 
 // Demo bootstrap + API key helpers (admin protected)

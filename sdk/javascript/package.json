@@ -1,0 +1,33 @@
+{
+  "name": "gimil",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Gimil FDE SDK - Forward Deployed Engineer as a Service",
+  "main": "gimil.js",
+  "module": "gimil.js",
+  "types": "gimil.d.ts",
+  "exports": {
+    ".": {
+      "import": "./gimil.js",
+      "require": "./gimil.js",
+      "types": "./gimil.d.ts"
+    }
+  },
+  "keywords": [
+    "gimil",
+    "fde",
+    "ai",
+    "agent",
+    "error-reporting",
+    "bug-fix"
+  ],
+  "author": "Gimil",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xenn0010/Gimil.git"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
