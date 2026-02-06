@@ -11,7 +11,7 @@ import { inventoryRoutes } from './routes/inventory.js';
 import { analyticsRoutes } from './routes/analytics.js';
 import { aiRoutes } from './routes/ai.js';
 import { errorTracker, clearErrors } from './middleware/errorTracker.js';
-import { fixBugs, analyzeErrors } from './services/gimil.js';
+import { fixBugs, analyzeErrors, executeTask } from './services/gimil.js';
 
 const app = express();
 const PORT = process.env.PORT || 5174;
@@ -121,6 +121,42 @@ app.get('/api/gimil/analyze', async (req, res) => {
 app.delete('/api/gimil/errors', (req, res) => {
   clearErrors();
   res.json({ message: 'Errors cleared' });
+});
+
+// Execute custom task - SSE stream
+app.get('/api/gimil/task-stream', async (req, res) => {
+  const task = req.query.task;
+
+  if (!task) {
+    res.status(400).json({ error: 'No task provided' });
+    return;
+  }
+
+  // Set up SSE
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+
+  const send = (data) => {
+    res.write(`data: ${JSON.stringify(data)}\n\n`);
+  };
+
+  try {
+    send({ type: 'start', task });
+
+    // Run the task agent
+    for await (const event of executeTask(task)) {
+      send(event);
+      await new Promise(r => setTimeout(r, 100));
+    }
+
+    send({ type: 'done' });
+  } catch (error) {
+    send({ type: 'error', message: error.message });
+  }
+
+  res.end();
 });
 
 app.listen(PORT, () => {

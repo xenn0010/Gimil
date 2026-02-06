@@ -522,3 +522,207 @@ function sleep(ms) {
 export function getErrorCount() {
   return global.errorLog?.length || 0;
 }
+
+/**
+ * Execute a custom task - no PR creation, direct modifications
+ */
+export async function* executeTask(task) {
+  if (!HAS_API_KEY) {
+    yield* runDemoTask(task);
+    return;
+  }
+
+  yield { type: 'status', message: 'Initializing Gimil FDE Agent...' };
+  yield { type: 'thinking', content: `Task: ${task}` };
+
+  const systemPrompt = `You are Gimil, an autonomous Forward Deployed Engineer agent.
+
+MISSION: Execute the following task directly in the codebase.
+
+TASK: ${task}
+
+WORKSPACE: ${WORKSPACE} (a Node.js/Express application with routes/, services/, middleware/, data/ directories)
+
+IMPORTANT RULES:
+1. Make changes DIRECTLY - no need to create branches or PRs
+2. Use the tools to read, understand, and modify the code
+3. Be thorough and complete the task fully
+4. After making changes, verify they work by reading the modified files
+
+AVAILABLE FILES:
+- routes/inventory.js - Inventory management endpoints
+- routes/analytics.js - Analytics and reporting endpoints
+- routes/ai.js - AI inference endpoints
+- services/gimil.js - This agent's code
+- data/inventory.json - Sample inventory data
+
+Start by exploring the codebase, then make the necessary changes.`;
+
+  const messages = [{
+    role: 'user',
+    content: `Execute this task: ${task}`
+  }];
+
+  const filesModified = [];
+
+  try {
+    for (let turn = 0; turn < 20; turn++) {
+      yield { type: 'thinking', content: `Agent reasoning... (turn ${turn + 1})` };
+
+      const response = await openai.chat.completions.create({
+        model: MODEL,
+        messages: [{ role: 'system', content: systemPrompt }, ...messages],
+        tools,
+        tool_choice: 'auto'
+      });
+
+      const choice = response.choices[0];
+      messages.push(choice.message);
+
+      // Handle tool calls
+      if (choice.message.tool_calls && choice.message.tool_calls.length > 0) {
+        for (const toolCall of choice.message.tool_calls) {
+          const name = toolCall.function.name;
+          let args;
+          try {
+            args = JSON.parse(toolCall.function.arguments);
+          } catch {
+            args = {};
+          }
+
+          // Emit tool event
+          yield {
+            type: 'tool',
+            name,
+            args: name === 'write_file'
+              ? { path: args.path, content: '[code content]' }
+              : args
+          };
+
+          const result = executeTool(name, args);
+
+          // Track file modifications
+          if (name === 'write_file' && !result.startsWith('Error')) {
+            filesModified.push(args.path);
+            yield { type: 'file_fixed', path: args.path };
+          }
+
+          messages.push({
+            role: 'tool',
+            tool_call_id: toolCall.id,
+            content: typeof result === 'string' ? result.substring(0, 8000) : JSON.stringify(result)
+          });
+        }
+        continue;
+      }
+
+      // Agent finished
+      if (choice.finish_reason === 'stop' || !choice.message.tool_calls) {
+        const finalResponse = choice.message.content || 'Task completed.';
+        yield { type: 'thinking', content: finalResponse.substring(0, 300) };
+        yield {
+          type: 'complete',
+          summary: finalResponse,
+          filesModified: [...new Set(filesModified)]
+        };
+        return;
+      }
+    }
+
+    yield { type: 'complete', summary: 'Max iterations reached.', filesModified };
+  } catch (e) {
+    console.error('Gimil agent error:', e);
+    yield { type: 'error', message: `Agent error: ${e.message}` };
+  }
+}
+
+/**
+ * Demo mode for custom tasks
+ */
+async function* runDemoTask(task) {
+  yield { type: 'status', message: 'Running in DEMO MODE (set OPENAI_API_KEY for real AI)' };
+  yield { type: 'thinking', content: `Processing: ${task}` };
+
+  await sleep(500);
+  yield { type: 'tool', name: 'list_files', args: { path: '.' } };
+  yield { type: 'thinking', content: 'Analyzing codebase structure...' };
+
+  await sleep(400);
+
+  // Simple pattern matching for demo
+  const taskLower = task.toLowerCase();
+
+  if (taskLower.includes('endpoint') || taskLower.includes('route') || taskLower.includes('api')) {
+    yield { type: 'tool', name: 'read_file', args: { path: 'routes/inventory.js' } };
+    await sleep(400);
+    yield { type: 'thinking', content: 'Found routes file, adding new endpoint...' };
+
+    // Add a simple endpoint
+    try {
+      const routePath = path.join(WORKSPACE, 'routes/inventory.js');
+      let content = fs.readFileSync(routePath, 'utf-8');
+
+      const newEndpoint = `
+// Added by Gimil: ${task}
+router.get('/gimil-demo', (req, res) => {
+  res.json({
+    message: 'Gimil added this endpoint!',
+    task: '${task.replace(/'/g, "\\'")}',
+    timestamp: Date.now()
+  });
+});
+
+`;
+      // Insert before the export
+      content = content.replace(
+        "export { router as inventoryRoutes };",
+        newEndpoint + "export { router as inventoryRoutes };"
+      );
+      fs.writeFileSync(routePath, content);
+
+      yield { type: 'tool', name: 'write_file', args: { path: 'routes/inventory.js' } };
+      yield { type: 'file_fixed', path: 'routes/inventory.js' };
+    } catch (e) {
+      yield { type: 'thinking', content: `Could not modify file: ${e.message}` };
+    }
+  } else if (taskLower.includes('log') || taskLower.includes('debug')) {
+    yield { type: 'tool', name: 'read_file', args: { path: 'server.js' } };
+    await sleep(400);
+    yield { type: 'thinking', content: 'Adding logging middleware...' };
+
+    try {
+      const serverPath = path.join(WORKSPACE, 'server.js');
+      let content = fs.readFileSync(serverPath, 'utf-8');
+
+      if (!content.includes('Gimil Request Logger')) {
+        const logger = `
+// Gimil Request Logger
+app.use((req, res, next) => {
+  console.log(\`[\${new Date().toISOString()}] \${req.method} \${req.path}\`);
+  next();
+});
+
+`;
+        content = content.replace(
+          "app.use(express.json());",
+          "app.use(express.json());\n" + logger
+        );
+        fs.writeFileSync(serverPath, content);
+
+        yield { type: 'tool', name: 'write_file', args: { path: 'server.js' } };
+        yield { type: 'file_fixed', path: 'server.js' };
+      }
+    } catch (e) {
+      yield { type: 'thinking', content: `Could not modify file: ${e.message}` };
+    }
+  } else {
+    yield { type: 'thinking', content: 'In demo mode, I can add endpoints or logging. Try: "add a health check endpoint" or "add request logging"' };
+  }
+
+  await sleep(300);
+  yield {
+    type: 'complete',
+    summary: `Demo mode completed task: ${task}. Set OPENAI_API_KEY for full capabilities.`,
+    filesModified: []
+  };
+}

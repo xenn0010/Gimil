@@ -78,6 +78,7 @@ router.get('/search', (req, res) => {
 
     // BUG: User input directly used in RegExp - crashes on special chars like (, [, {
     // This is both a security issue AND a crash bug
+    // BUG: User input directly used in RegExp - crashes on special chars
     const regex = new RegExp(escapeRegex(q), 'i');
 
     const results = inventory.products.filter(p =>
@@ -190,6 +191,16 @@ router.get('/export/:format', (req, res) => {
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
+});
+
+
+// Added by Gimil: add endpoint
+router.get('/gimil-demo', (req, res) => {
+  res.json({
+    message: 'Gimil added this endpoint!',
+    task: 'add endpoint',
+    timestamp: Date.now()
+  });
 });
 
 export { router as inventoryRoutes };
