@@ -1,0 +1,54 @@
+{
+  "products": [
+    {
+      "id": "SKU001",
+      "name": "Industrial Sensor A",
+      "category": "sensors",
+      "price": 249.99,
+      "stock": 150,
+      "warehouse": "WH-EAST",
+      "lastRestocked": "2024-01-15"
+    },
+    {
+      "id": "SKU002",
+      "name": "Control Module X",
+      "category": "controllers",
+      "price": 899.00,
+      "stock": 45,
+      "warehouse": "WH-WEST",
+      "lastRestocked": "2024-01-10"
+    },
+    {
+      "id": "SKU003",
+      "name": "Hydraulic Pump Pro",
+      "category": "pumps",
+      "price": 1299.50,
+      "stock": 22,
+      "warehouse": "WH-EAST",
+      "lastRestocked": "2024-01-08"
+    },
+    {
+      "id": "SKU004",
+      "name": "Safety Valve Standard",
+      "category": "valves",
+      "price": 189.00,
+      "stock": 200,
+      "warehouse": "WH-CENTRAL",
+      "lastRestocked": "2024-01-20"
+    },
+    {
+      "id": "SKU005",
+      "name": "Thermal Regulator",
+      "category": "regulators",
+      "price": 459.99,
+      "stock": 0,
+      "warehouse": "WH-WEST",
+      "lastRestocked": "2023-12-01"
+    }
+  ],
+  "warehouses": {
+    "WH-EAST": { "location": "New York", "capacity": 10000 },
+    "WH-WEST": { "location": "Los Angeles", "capacity": 8000 },
+    "WH-CENTRAL": { "location": "Chicago", "capacity": 12000 }
+  }
+}
