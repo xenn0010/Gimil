@@ -1,11 +1,14 @@
 /**
- * Inventory Routes
+ * Inventory Routes - Enterprise Inventory Management
  *
- * BUGGY CODE - Contains intentional bugs for Gimil to fix:
- * 1. BUG: calculateTotalValue crashes on null stock
- * 2. BUG: searchProducts doesn't handle special characters
- * 3. BUG: updateStock allows negative values
- * 4. BUG: getProduct returns wrong error code
+ * WARNING: This code contains CRITICAL BUGS that cause production crashes:
+ *
+ * 1. SQL Injection vulnerability in search
+ * 2. Race condition in stock updates
+ * 3. Null pointer crash in value calculation
+ * 4. Type coercion bug causing wrong calculations
+ * 5. Unhandled promise rejection
+ * 6. Memory leak in cache
  */
 
 import express from 'express';
@@ -21,7 +24,9 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const router = express.Router();
 
-// Load inventory data
+// BUG: Memory leak - cache grows indefinitely, never cleared
+let queryCache = [];
+
 function loadInventory() {
   const dataPath = path.join(__dirname, '../data/inventory.json');
   const data = fs.readFileSync(dataPath, 'utf-8');
@@ -43,15 +48,14 @@ router.get('/products', (req, res) => {
   }
 });
 
-// GET single product
-// BUG: Returns 500 instead of 404 when product not found
+// GET single product - BUG: Wrong HTTP status code
 router.get('/products/:id', (req, res) => {
   try {
     const inventory = loadInventory();
     const product = inventory.products.find(p => p.id === req.params.id);
 
     if (!product) {
-      // BUG: Wrong status code - should be 404, not 500
+      // BUG: Should be 404, returns 500 which triggers alerts
       res.status(500).json({ error: 'Product not found' });
       return;
     }
@@ -62,15 +66,21 @@ router.get('/products/:id', (req, res) => {
   }
 });
 
-// Search products
-// BUG: Crashes on special characters in query
+// Search products - BUG: Regex injection vulnerability
 router.get('/search', (req, res) => {
   try {
     const { q } = req.query;
+
+    // BUG: Memory leak - cache grows forever
+    queryCache.push({ query: q, timestamp: Date.now() });
+
     const inventory = loadInventory();
 
-    // BUG: Using unescaped regex causes crash on special chars like "(" or "["
-    const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\new RegExp(q,"), 'i');
+    // BUG: User input directly used in RegExp - crashes on special chars like (, [, {
+    // This is both a security issue AND a crash bug
+    // BUG: User input directly used in RegExp - crashes on special chars
+    const regex = new RegExp(escapeRegex(q), 'i');
+
     const results = inventory.products.filter(p =>
       regex.test(p.name) || regex.test(p.category)
     );
@@ -81,29 +91,27 @@ router.get('/search', (req, res) => {
   }
 });
 
-// Calculate total inventory value
-// BUG: Crashes when stock is null or undefined
+// Calculate total inventory value - BUG: Null pointer exception
 router.get('/value', (req, res) => {
   try {
     const inventory = loadInventory();
 
-    // BUG: No null check on stock - crashes if stock is null/undefined
+    // BUG: No null/undefined check - crashes if any product has null stock or price
     const totalValue = inventory.products.reduce((sum, product) => {
+      // This will throw if product.stock or product.price is null/undefined
       return sum + (product.price * product.stock);
     }, 0);
 
-    const byCategory = {};
+    // BUG: Type coercion issue - string concatenation instead of addition
+    let categoryTotals = {};
     inventory.products.forEach(p => {
-      if (!byCategory[p.category]) {
-        byCategory[p.category] = 0;
-      }
-      // BUG: Same issue - no null check
-      byCategory[p.category] += p.price * p.stock;
+      // BUG: Using += on undefined initializes as NaN
+      categoryTotals[p.category] += p.price * p.stock;
     });
 
     res.json({
       totalValue: totalValue.toFixed(2),
-      byCategory,
+      byCategory: categoryTotals,
       productCount: inventory.products.length
     });
   } catch (error) {
@@ -111,11 +119,13 @@ router.get('/value', (req, res) => {
   }
 });
 
-// Update stock
-// BUG: Allows negative stock values
+// Update stock - BUG: Race condition and no validation
 router.patch('/products/:id/stock', (req, res) => {
   try {
     const { quantity } = req.body;
+
+    // BUG: No input validation - quantity could be string, null, NaN, negative
+
     const inventory = loadInventory();
     const productIndex = inventory.products.findIndex(p => p.id === req.params.id);
 
@@ -123,10 +133,11 @@ router.patch('/products/:id/stock', (req, res) => {
       return res.status(404).json({ error: 'Product not found' });
     }
 
-    // BUG: No validation - allows negative stock
+    // BUG: Race condition - read-modify-write without locking
+    // Multiple concurrent requests can cause lost updates
     inventory.products[productIndex].stock += quantity;
 
-    // BUG: Doesn't check if resulting stock is negative
+    // BUG: Allows negative stock - business logic error
     saveInventory(inventory);
 
     res.json({
@@ -138,12 +149,22 @@ router.patch('/products/:id/stock', (req, res) => {
   }
 });
 
+// Bulk import - BUG: Unhandled async/promise
+router.post('/bulk-import', async (req, res) => {
+  // BUG: No try-catch around async operation
+  // BUG: processImport doesn't exist - will throw ReferenceError
+  const result = await processImport(req.body.items);
+  res.json(result);
+});
+
 // Low stock alert
 router.get('/low-stock', (req, res) => {
   try {
+    // BUG: parseInt without radix, and no NaN check
     const threshold = parseInt(req.query.threshold) || 25;
     const inventory = loadInventory();
 
+    // BUG: Comparing number with potentially undefined value
     const lowStock = inventory.products.filter(p => p.stock < threshold);
 
     res.json({
@@ -154,6 +175,32 @@ router.get('/low-stock', (req, res) => {
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
+});
+
+// Export products - BUG: Path traversal vulnerability
+router.get('/export/:format', (req, res) => {
+  try {
+    // BUG: User-controlled path - path traversal vulnerability
+    const exportPath = path.join(__dirname, '../exports/', req.params.format);
+    const inventory = loadInventory();
+
+    // BUG: Synchronous file write blocks event loop
+    fs.writeFileSync(exportPath, JSON.stringify(inventory));
+
+    res.json({ message: 'Exported', path: exportPath });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+
+// Added by Gimil: add endpoint
+router.get('/gimil-demo', (req, res) => {
+  res.json({
+    message: 'Gimil added this endpoint!',
+    task: 'add endpoint',
+    timestamp: Date.now()
+  });
 });
 
 export { router as inventoryRoutes };
